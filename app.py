@@ -528,7 +528,7 @@ def admin_dashboard():
     approved_support = SupportMessage.query.filter_by(status='approved') \
         .order_by(SupportMessage.created_at.desc()).limit(20).all()
 
-    chat_user_ids = [row for row in db.session.query(ChatMessage.user_id).distinct().all()]
+    chat_user_ids = [row[0] for row in db.session.query(ChatMessage.user_id).distinct().all()]
     chats = []
     for uid in chat_user_ids:
         u = User.query.get(uid)
@@ -604,7 +604,7 @@ def admin_new_work():
     if request.method == 'POST':
         title = (request.form.get('title') or '').strip()
         description = (request.form.get('description') or '').strip()
-        category = request.form.get('category') or (tags.slug if tags else 'digital')
+        category = request.form.get('category') or (tags[0].slug if tags else 'digital')
         external_url = (request.form.get('image_url') or '').strip()
         file = request.files.get('image_file')
 
