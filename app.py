@@ -129,12 +129,12 @@ class Work(db.Model):
     likes = db.relationship('Like', backref='work', lazy=True, cascade='all, delete-orphan')
 
     @property
-def category_label(self):
-    names = {'digital': 'Цифровой арт', 'traditional': 'Традиционный арт', 'photo': 'Фото'}
-    if self.category in names:
-        return names[self.category]
-    tag = Tag.query.filter_by(slug=self.category).first()
-    return tag.name if tag else self.category
+    def category_label(self):
+        names = {'digital': 'Цифровой арт', 'traditional': 'Традиционный арт', 'photo': 'Фото'}
+        if self.category in names:
+            return names[self.category]
+        tag = Tag.query.filter_by(slug=self.category).first()
+        return tag.name if tag else self.category
 
 
     @property
