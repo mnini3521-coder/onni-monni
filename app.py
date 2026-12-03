@@ -265,13 +265,24 @@ def slugify(name):
     return s.strip('-') or 'tag'
 
 
+_CACHE = {'status': None, 'status_ts': 0, 'tags': None, 'tags_ts': 0}
+
+def clear_cache():
+    _CACHE['status_ts'] = 0
+    _CACHE['tags_ts'] = 0
+
 def get_site_status():
+    now = datetime.utcnow().timestamp()
+    if _CACHE['status'] and now - _CACHE['status_ts'] < 300:
+        return _CACHE['status']
     status = SiteStatus.query.get(1)
     if not status:
         status = SiteStatus(id=1, text=DEFAULT_STATUS_TEXT)
         db.session.add(status)
         db.session.commit()
-    return status
+    _CACHE['status'] = status.text
+    _CACHE['status_ts'] = now
+    return status.text
 
 
 def is_ajax():
@@ -283,14 +294,21 @@ def is_ajax():
 
 @app.context_processor
 def inject_globals():
+    if request.path.startswith('/api/') or request.path.startswith('/static/'):
+        return {}
+    now = datetime.utcnow().timestamp()
+    if not _CACHE['tags'] or now - _CACHE['tags_ts'] >= 300:
+        _CACHE['tags'] = [{'name': t.name, 'slug': t.slug} for t in Tag.query.order_by(Tag.name).all()]
+        _CACHE['tags_ts'] = now
     unread_count = 0
     if current_user.is_authenticated:
         unread_count = Notification.query.filter_by(user_id=current_user.id, is_read=False).count()
     return {
-        'site_status_text': get_site_status().text,
+        'site_status_text': get_site_status(),
         'unread_notifications': unread_count,
-        'all_tags': Tag.query.order_by(Tag.name).all(),
+        'all_tags': _CACHE['tags'],
     }
+
 @app.route('/')
 def index():
     category = request.args.get('cat', 'all')
